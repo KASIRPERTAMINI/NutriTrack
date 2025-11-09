@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KcalPal - Pelacak Kalori</title>
+    
+    <!-- 1. Memuat Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 2. Memuat Ikon (Lucide) -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+    <!-- 3. Memuat Font (Inter) -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #121212;
+            color: #E0E0E0;
+        }
+
+        /* Sembunyikan halaman sampai siap */
+        body.loading {
+            display: none;
+        }
+
+        /* Animasi */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fadeIn { animation: fadeIn 0.3s ease-out; }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .animate-slideIn { animation: slideIn 0.3s ease-out; }
+    </style>
+</head>
+
+<body class="loading">
+
+    <!-- ===== HALAMAN LOADING ===== -->
+    <div id="loading-screen" class="min-h-screen w-full flex flex-col items-center justify-center p-8">
+        <i data-lucide="loader-2" class="animate-spin text-[#1ABC9C]" style="width: 48px; height: 48px;"></i>
+        <p class="mt-4 text-lg text-[#A0A0A0]">Menghubungkan...</p>
+    </div>
+
+    <!-- ===== APLIKASI UTAMA (AWALNYA TERSEMBUNYI) ===== -->
+    <div id="app-container" class="hidden font-sans min-h-screen w-full flex flex-col items-center p-4 md:p-8">
+        <div class="w-full max-w-lg">
+            
+            <!-- ===== HEADER (KARTU SAMBUTAN) ===== -->
+            <header class="bg-gradient-to-br from-[#252525] to-[#1E1E1E] rounded-xl p-5 shadow-xl flex justify-between items-start gap-4">
+                <div class="min-w-0">
+                    <h1 class="text-xl font-bold text-white">Selamat Datang,</h1>
+                    <p id="username-display" class="text-3xl font-bold text-[#1ABC9C] mt-1 capitalize truncate">Pengguna</p>
+                </div>
+                <div class="flex flex-col items-end gap-3 flex-shrink-0">
+                    <!-- Jam & Tanggal -->
+                    <div class="text-right">
+                        <p id="digital-clock" class="text-3xl font-semibold text-white">00:00</p>
+                        <p id="digital-date" class="text-xs text-[#A0A0A0] capitalize">Memuat tanggal...</p>
+                    </div>
+                    <button id="settings-btn" class="text-[#A0A0A0] hover:text-white transition-colors p-2 rounded-full hover:bg-[#333]/50" aria-label="Pengaturan">
+                        <i data-lucide="settings" style="width: 20px; height: 20px;"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- ===== KONTEN UTAMA ===== -->
+            <main class="mt-6">
+                <!-- HALAMAN DASHBOARD -->
+                <div id="page-dashboard">
+                    <div class="flex flex-col gap-6">
+                        <!-- Kartu Progress -->
+                        <div class="grid grid-cols-2 gap-4">
+                            <!-- Progress Kalori -->
+                            <div class="bg-[#1E1E1E] p-4 rounded-xl shadow-lg flex flex-col items-center gap-2">
+                                <div class="relative w-32 h-32">
+                                    <svg class="w-full h-full" viewBox="0 0 100 100">
+                                        <circle class="bg-[#1ABC9C]/10" stroke-width="10" cx="50" cy="50" r="45" fill="transparent"></circle>
+                                        <circle id="calories-progress" class="text-[#1ABC9C] transition-all duration-700 ease-out" stroke-width="10" cx="50" cy="50" r="45" fill="transparent" stroke="currentColor" stroke-dasharray="282.7" stroke-dashoffset="282.7" stroke-linecap="round" transform="rotate(-90 50 50)"></circle>
+                                    </svg>
+                                    <div class="absolute inset-0 flex flex-col items-center justify-center text-[#1ABC9C]">
+                                        <span id="calories-current" class="text-3xl font-bold">0</span>
+                                        <span id="calories-target" class="text-sm text-[#A0A0A0]">/ 2000</span>
+                                    </div>
+                                </div>
+                                <p class="text-lg font-semibold text-white">Kalori</p>
+                                <p class="text-sm text-[#A0A0A0]">kkal</p>
+                            </div>
+                            <!-- Progress Protein -->
+                            <div class="bg-[#1E1E1E] p-4 rounded-xl shadow-lg flex flex-col items-center gap-2">
+                                <div class="relative w-32 h-32">
+                                    <svg class="w-full h-full" viewBox="0 0 100 100">
+                                        <circle class="bg-[#007BFF]/10" stroke-width="10" cx="50" cy="50" r="45" fill="transparent"></circle>
+                                        <circle id="protein-progress" class="text-[#007BFF] transition-all duration-700 ease-out" stroke-width="10" cx="50" cy="50" r="45" fill="transparent" stroke="currentColor" stroke-dasharray="282.7" stroke-dashoffset="282.7" stroke-linecap="round" transform="rotate(-90 50 50)"></circle>
+                                    </svg>
+                                    <div class="absolute inset-0 flex flex-col items-center justify-center text-[#007BFF]">
+                                        <span id="protein-current" class="text-3xl font-bold">0</span>
+                                        <span id="protein-target" class="text-sm text-[#A0A0A0]">/ 100</span>
+                                    </div>
+                                </div>
+                                <p class="text-lg font-semibold text-white">Protein</p>
+                                <p class="text-sm text-[#A0A0A0]">g</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Log Harian -->
+                        <div class="flex flex-col gap-3">
+                            <h2 class="text-lg font-semibold text-white">Log Hari Ini</h2>
+                            <div id="log-loading" class="flex justify-center">
+                                <i data-lucide="loader-2" class="animate-spin text-[#1ABC9C]" style="width: 24px; height: 24px;"></i>
+                            </div>
+                            <div id="log-empty" class="hidden text-center text-[#A0A0A0] bg-[#1E1E1E] p-4 rounded-xl">
+                                Belum ada makanan yang ditambahkan hari ini.
+                            </div>
+                            <div id="log-container" class="flex flex-col gap-3">
+                                <!-- Item log akan diisi oleh JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- HALAMAN PENGATURAN -->
+                <div id="page-settings" class="hidden animate-slideIn">
+                    <button id="settings-back-btn" class="flex items-center gap-2 text-[#1ABC9C] mb-4">
+                        <i data-lucide="arrow-left" style="width: 18px; height: 18px;"></i>
+                        Kembali ke Dashboard
+                    </button>
+                    <h2 class="text-2xl font-bold text-white mb-6">Pengaturan</h2>
+                    <form id="settings-form" class="flex flex-col gap-4">
+                        <div>
+                            <label for="settings-username" class="block text-sm font-medium text-[#A0A0A0] mb-1">Nama Panggilan</label>
+                            <input id="settings-username" type="text" class="w-full bg-[#252525] text-white p-3 rounded-lg border border-transparent focus:border-[#1ABC9C] focus:ring-0" placeholder="Nama Anda">
+                        </div>
+                        <div>
+                            <label for="settings-calories" class="block text-sm font-medium text-[#A0A0A0] mb-1">Target Kalori Harian (kkal)</label>
+                            <input id="settings-calories" type="number" class="w-full bg-[#252525] text-white p-3 rounded-lg border border-transparent focus:border-[#1ABC9C] focus:ring-0" placeholder="Contoh: 2500">
+                        </div>
+                        <div>
+                            <label for="settings-protein" class="block text-sm font-medium text-[#A0A0A0] mb-1">Target Protein Harian (g)</label>
+                            <input id="settings-protein" type="number" class="w-full bg-[#252525] text-white p-3 rounded-lg border border-transparent focus:border-[#1ABC9C] focus:ring-0" placeholder="Contoh: 120">
+                        </div>
+                        <button id="settings-save-btn" type="submit" class="w-full p-3 rounded-lg bg-[#1ABC9C] text-[#121212] text-lg font-semibold flex items-center justify-center gap-2 transition-all duration-300 hover:bg-[#16a085]">
+                            Simpan Pengaturan
+                        </button>
+                    </form>
+                </div>
+            </main>
+
+            <!-- Tombol Tambah (+) FAB -->
+            <div id="fab-container" class="fixed bottom-8 right-8">
+                <button id="fab-add-btn" class="bg-[#1ABC9C] text-[#121212] p-4 rounded-full shadow-lg shadow-[#1ABC9C]/30 hover:bg-[#16a085] transition-all duration-300 transform hover:scale-110" aria-label="Tambah Makanan">
+                    <i data-lucide="plus" style="width: 28px; height: 28px; stroke-width: 2.5px;"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL TAMBAH MAKANAN ===== -->
+    <div id="modal-add-food" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-[#1A1B20] w-full max-w-lg rounded-xl shadow-2xl flex flex-col max-h-[90vh] animate-fadeIn">
+            
+            <div class="flex justify-between items-center p-4">
+                <h2 class="text-xl font-semibold text-white">Tambah Makanan</h2>
+                <button id="modal-close-btn" class="text-[#A0A0A0] hover:text-white">
+                    <i data-lucide="x" style="width: 24px; height: 24px;"></i>
+                </button>
+            </div>
+            
+            <!-- Tab Switcher -->
+            <div class="flex border-b border-[#252525]">
+                <button id="tab-scan-btn" class="w-1/2 p-4 font-semibold flex items-center justify-center gap-2 text-[#1ABC9C] border-b-2 border-[#1ABC9C]">
+                    <i data-lucide="camera" style="width: 18px; height: 18px;"></i>
+                    Pindai Foto
+                </button>
+                <button id="tab-manual-btn" class="w-1/2 p-4 font-semibold flex items-center justify-center gap-2 text-[#A0A0A0] border-b-2 border-transparent hover:text-white">
+                    <i data-lucide="type" style="width: 18px; height: 18px;"></i>
+                    Input Manual
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto">
+                <!-- Konten Tab Pindai Foto -->
+                <div id="tab-scan-content" class="flex flex-col gap-4">
+                    <div class="w-full h-48 bg-[#252525] rounded-lg flex items-center justify-center relative overflow-hidden">
+                        <img id="scan-preview" src="" alt="Preview Makanan" class="hidden w-full h-full object-cover">
+                        <p id="scan-preview-placeholder" class="text-[#A0A0A0]">Preview Gambar</p>
+                        <input type="file" accept="image/*" id="scan-file-input" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                        <label for="scan-file-input" class="absolute bottom-2 right-2 bg-[#1ABC9C] text-[#121212] p-2 rounded-full cursor-pointer hover:bg-[#16a085]">
+                            <i data-lucide="camera" style="width: 20px; height: 20px;"></i>
+                        </label>
+                    </div>
+                    <div>
+                        <label for="scan-description" class="block text-sm font-medium text-[#A0A0A0] mb-1">Deskripsi Makanan (Opsional)</label>
+                        <input id="scan-description" type="text" class="w-full bg-[#252525] text-white p-3 rounded-lg border border-transparent focus:border-[#1ABC9C] focus:ring-0" placeholder="Contoh: Makan siang porsi besar">
+                    </div>
+                    <button id="scan-analyze-btn" class="w-full p-3 rounded-lg bg-[#1ABC9C] text-[#121212] text-lg font-semibold flex items-center justify-center gap-2 disabled:opacity-50">
+                        Analisis Foto
+                    </button>
+                    <div id="scan-error" class="hidden bg-red-900/50 border border-red-700 text-red-200 p-4 rounded-lg flex items-center gap-3">
+                        <i data-lucide="alert-triangle" class="text-red-400" style="width: 20px; height: 20px;"></i>
+                        <span id="scan-error-message"></span>
+                    </div>
+                    <div id="scan-loading" class="hidden text-center p-4">
+                        <i data-lucide="loader-2" class="animate-spin text-[#1ABC9C] mx-auto" style="width: 32px; height: 32px;"></i>
+                        <p class="mt-2 text-[#A0A0A0]">AI sedang menganalisis gambar Anda...</p>
+                    </div>
+                    <div id="scan-result" class="hidden bg-[#252525] p-4 rounded-lg animate-fadeIn">
+                        <h3 class="text-lg font-semibold text-white mb-2">Hasil Analisis AI</h3>
+                        <div id="scan-result-items" class="p-2 bg-[#1A1B20] rounded mb-2 text-sm">
+                            <!-- Hasil diisi JavaScript -->
+                        </div>
+                        <div class="flex justify-between items-center bg-[#1A1B20] p-3 rounded">
+                            <span class="font-semibold text-white">Estimasi Total:</span>
+                            <span id="scan-result-total" class="text-lg font-bold text-[#1ABC9C]"></span>
+                        </div>
+                        <div class="mt-2 text-xs text-[#A0A0A0] flex items-center gap-1">
+                            <i data-lucide="alert-triangle" style="width: 14px; height: 14px;"></i>
+                            <p>Estimasi AI adalah perkiraan.</p>
+                        </div>
+                        <div id="scan-meal-type-select"></div>
+                        <button id="scan-add-log-btn" class="w-full mt-4 p-3 rounded-lg bg-green-600 text-white text-lg font-semibold flex items-center justify-center gap-2 disabled:opacity-50">
+                            Tambahkan ke Log Harian
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Konten Tab Input Manual -->
+                <form id="tab-manual-content" class="hidden flex-col gap-4">
+                    <div>
+                        <label for="manual-name" class="block text-sm font-medium text-[#A0A0A0] mb-1">Nama Makanan</label>
+                        <input id="manual-name" type="text" class="w-full bg-[#252525] text-white p-3 rounded-lg border border-transparent focus:border-[#1ABC9C] focus:ring-0" placeholder="Contoh: Nasi Padang Rendang" required>
+                    </div>
+                    <div>
+                        <label for="manual-calories" class="block text-sm font-medium text-[#A0A0A0] mb-1">Jumlah Kalori (kkal)</label>
+                        <input id="manual-calories" type="number" class="w-full bg-[#252525] text-white p-3 rounded-lg border border-transparent focus:border-[#1ABC9C] focus:ring-0" placeholder="Contoh: 700" required>
+                    </div>
+                    <div>
+                        <label for="manual-protein" class="block text-sm font-medium text-[#A0A0A0] mb-1">Jumlah Protein (g)</label>
+                        <input id="manual-protein" type="number" class="w-full bg-[#252525] text-white p-3 rounded-lg border border-transparent focus:border-[#1ABC9C] focus:ring-0" placeholder="Contoh: 30" required>
+                    </div>
+                    <div id="manual-meal-type-select"></div>
+                    <button id="manual-save-btn" type="submit" class="w-full p-3 rounded-lg bg-[#1ABC9C] text-[#121212] text-lg font-semibold flex items-center justify-center gap-2 disabled:opacity-50">
+                        Simpan ke Log
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== LOGIKA APLIKASI (JAVASCRIPT) ===== -->
+    <script type="module">
+        // 1. Import Firebase
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection, addDoc, query, where, Timestamp, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // 2. Konfigurasi Firebase
+        // Anda HARUS mengganti ini dengan konfigurasi Anda sendiri dari Firebase Console
+        // Jika Anda tidak menggantinya, aplikasi TIDAK AKAN BEKERJA.
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'kcalpal-default';
+
+        // 3. Inisialisasi Aplikasi
+        let app, auth, db;
+        let userId = null;
+        let targets = { calories: 2000, protein: 100, username: 'Pengguna' };
+        let unsubscribeSettings = () => {};
+        let unsubscribeLogs = () => {};
+
+        // 4. Selektor DOM (mengambil elemen HTML)
+        const loadingScreen = document.getElementById('loading-screen');
+        const appContainer = document.getElementById('app-container');
+        
+        // Header
+        const usernameDisplay = document.getElementById('username-display');
+        const clockDisplay = document.getElementById('digital-clock');
+        const dateDisplay = document.getElementById('digital-date');
+        const settingsBtn = document.getElementById('settings-btn');
+        
+        // Pages
+        const pageDashboard = document.getElementById('page-dashboard');
+        const pageSettings = document.getElementById('page-settings');
+        
+        // Dashboard
+        const caloriesCurrent = document.getElementById('calories-current');
+        const caloriesTarget = document.getElementById('calories-target');
+        const caloriesProgress = document.getElementById('calories-progress');
+        const proteinCurrent = document.getElementById('protein-current');
+        const proteinTarget = document.getElementById('protein-target');
+        const proteinProgress = document.getElementById('protein-progress');
+        const logLoading = document.getElementById('log-loading');
+        const logEmpty = document.getElementById('log-empty');
+        const logContainer = document.getElementById('log-container');
+        
+        // Settings
+        const settingsBackBtn = document.getElementById('settings-back-btn');
+        const settingsForm = document.getElementById('settings-form');
+        const settingsUsername = document.getElementById('settings-username');
+        const settingsCalories = document.getElementById('settings-calories');
+        const settingsProtein = document.getElementById('settings-protein');
+        const settingsSaveBtn = document.getElementById('settings-save-btn');
+        
+        // FAB
+        const fabConta
